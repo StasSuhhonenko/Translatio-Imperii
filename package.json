@@ -1,0 +1,33 @@
+{
+  "name": "historicism",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Translatio Imperii — a browser 4X strategy game built on a historically grounded civ-switching mechanic (repo codename: Historicism).",
+  "workspaces": [
+    "packages/content",
+    "packages/engine",
+    "apps/web"
+  ],
+  "scripts": {
+    "typecheck": "npm run build -w @historicism/content && npm run build -w @historicism/engine",
+    "build": "npm run typecheck && npm run build -w @historicism/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.10.5",
+    "eslint": "^9.18.0",
+    "eslint-config-prettier": "^9.1.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0",
+    "vitest": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  }
+}

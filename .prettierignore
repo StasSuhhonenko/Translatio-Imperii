@@ -1,0 +1,11 @@
+node_modules/
+.next/
+dist/
+build/
+out/
+coverage/
+next-env.d.ts
+package-lock.json
+
+# Authoritative, hand-maintained design docs — kept free of formatter churn.
+docs/
