@@ -44,4 +44,17 @@ describe('save serialization', () => {
     const future: GameState = { ...sampleState(), saveVersion: SAVE_VERSION + 1 };
     expect(() => deserialize(serialize(future))).toThrow();
   });
+
+  it('migrates a v1 save (pre-tiles map) up to the current version', () => {
+    const v1 = JSON.stringify({
+      saveVersion: 1,
+      seed: 's',
+      map: { width: 3, height: 2 },
+      players: [],
+      turn: 1,
+    });
+    const loaded = deserialize(v1);
+    expect(loaded.saveVersion).toBe(2);
+    expect(loaded.map.tiles).toEqual([]);
+  });
 });

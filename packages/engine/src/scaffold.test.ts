@@ -10,7 +10,7 @@ import { ENGINE_VERSION } from './index';
 describe('M0 scaffold wiring', () => {
   it('loads and validates the content registry', () => {
     expect(typeof content).toBe('object');
-    expect(content.terrain).toEqual([]);
+    expect(content.terrain.length).toBeGreaterThan(0); // terrain authored in M2
     expect(content.units).toEqual([]);
     expect(content.techs).toEqual([]);
     expect(content.spheres).toEqual([]);

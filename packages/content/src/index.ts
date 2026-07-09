@@ -18,4 +18,6 @@ export const content: ContentRegistry = ContentRegistrySchema.parse({
 
 export { ContentRegistrySchema };
 export type { ContentRegistry };
+export { TerrainSchema } from './schemas/terrain';
+export type { TerrainDef } from './schemas/terrain';
 export type { CivId, SphereId, TerrainId, TechId, UnitTypeId } from './schemas/ids';

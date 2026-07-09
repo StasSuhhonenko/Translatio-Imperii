@@ -139,3 +139,115 @@ a {
 .back:hover {
   color: var(--fg);
 }
+
+/* --- /play game view (M2) --- */
+.game-view {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.map-host {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.hud {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  z-index: 10;
+}
+
+.hud-link {
+  color: var(--fg);
+  text-decoration: none;
+  background: rgba(22, 27, 34, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.9rem;
+  backdrop-filter: blur(6px);
+}
+
+.seed-form {
+  display: flex;
+  gap: 0.4rem;
+  background: rgba(22, 27, 34, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.3rem;
+  backdrop-filter: blur(6px);
+}
+
+.seed-form input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--fg);
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+  width: 10rem;
+}
+
+.seed-form button {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border: none;
+  border-radius: 5px;
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.debug-panel {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 10;
+  min-width: 12rem;
+  background: rgba(22, 27, 34, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  backdrop-filter: blur(6px);
+}
+
+.debug-panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted);
+}
+
+.debug-panel dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1rem;
+  font-size: 0.9rem;
+}
+
+.debug-panel dt {
+  color: var(--fg-muted);
+}
+
+.debug-panel dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.debug-panel .hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.75rem;
+  color: var(--fg-muted);
+}

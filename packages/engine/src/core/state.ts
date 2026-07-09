@@ -1,4 +1,4 @@
-import type { CivId, UnitTypeId } from '@historicism/content';
+import type { CivId, TerrainId, UnitTypeId } from '@historicism/content';
 import type { RngState } from '../rng/rng';
 import type { PlayerId, UnitId, CityId } from './ids';
 import type { HexCoord } from './coords';
@@ -6,9 +6,11 @@ import type { HexCoord } from './coords';
 /**
  * Save-schema version. Bumped whenever `GameState`'s serialized shape changes; `save/` migrates
  * older saves forward. It is co-located with `GameState` because it versions this exact shape.
- * Later milestones add fields and bump it: research + fog of war (M3), civPath + pendingChoice (M5).
+ *   v1 (M1): initial shape.
+ *   v2 (M2): `MapState.tiles` added.
+ * Later milestones bump it again: research + fog of war (M3), civPath + pendingChoice (M5).
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface PlayerSetup {
   readonly id: PlayerId;
@@ -32,10 +34,17 @@ export interface PlayerState {
   //   pendingChoice: PendingChoice | null  (M5, per-player successor choice)
 }
 
+/** A single map tile: its axial position and the terrain that occupies it. */
+export interface TileState {
+  readonly position: HexCoord;
+  readonly terrainId: TerrainId;
+}
+
 export interface MapState {
   readonly width: number;
   readonly height: number;
-  // Tiles (terrain per hex) land in M2 as a versioned schema change.
+  /** Tiles in row-major odd-r offset order: index `row * width + col`. */
+  readonly tiles: readonly TileState[];
 }
 
 export interface UnitState {

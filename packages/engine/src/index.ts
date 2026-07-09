@@ -16,6 +16,7 @@ export type {
   GameState,
   PlayerState,
   MapState,
+  TileState,
   UnitState,
   CityState,
   GameSetup,
@@ -31,6 +32,25 @@ export type {
   ApplyResult,
 } from './core';
 export { SAVE_VERSION, applyCommand, createGame } from './core';
+
+// --- map: hex math, generation, tile access ---
+export type { Point, OffsetCoord, GeneratedMap } from './map';
+export {
+  axialAdd,
+  axialEquals,
+  neighbors,
+  axialDistance,
+  hexesInRange,
+  axialRound,
+  axialToPixel,
+  pixelToAxial,
+  axialToOffset,
+  offsetToAxial,
+  range,
+  inBounds,
+  tileAt,
+  generateMap,
+} from './map';
 
 // --- rng: seeded deterministic randomness (state lives in GameState) ---
 export type { RngState } from './rng';

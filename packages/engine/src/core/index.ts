@@ -5,6 +5,7 @@ export {
   type GameState,
   type PlayerState,
   type MapState,
+  type TileState,
   type UnitState,
   type CityState,
   type GameSetup,
