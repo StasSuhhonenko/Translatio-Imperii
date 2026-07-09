@@ -1,13 +1,9 @@
 # Translatio Imperii
 
-> Repo codename: **Historicism**. Player-facing title: **Translatio Imperii**.
-
 A browser-based 4X strategy game in the spirit of Civilization, whose defining feature is a
 **historically grounded civ-switching mechanic**: at each era transition the player adopts a
 successor civilization constrained by a cultural-sphere succession graph.
 
-See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the authoritative build plan and
-[docs/design/civ-switching.md](docs/design/civ-switching.md) for the flagship mechanic's design.
 
 ## Layout
 
