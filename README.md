@@ -38,4 +38,4 @@ npm run dev -w @historicism/web
 
 ## Status
 
-Under active construction, milestone by milestone (see the plan's §7). Currently: **M0 — Scaffold**.
+Under active construction, milestone by milestone (see the plan's §7). Currently: **M3 done**.
