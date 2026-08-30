@@ -34,3 +34,5 @@ Thumbs.db
 
 # docs - must not be propagated to the net
 /docs
+
+.claude
