@@ -15,3 +15,4 @@ export {
 } from './hex';
 export { inBounds, tileAt } from './access';
 export { generateMap, type GeneratedMap } from './mapgen';
+export { findPath, enterCost, isPassable } from './pathfinding';

@@ -1,13 +1,26 @@
 export type { PlayerId, UnitId, CityId } from './ids';
 export type { HexCoord } from './coords';
 export {
+  hexKey,
+  parseHexKey,
+  hexSetHas,
+  hexSetAdd,
+  hexSetUnion,
+  hexSetCoords,
+  EMPTY_HEX_SET,
+  type HexKey,
+  type HexCoordSet,
+} from './hexset';
+export {
   SAVE_VERSION,
   type GameState,
   type PlayerState,
+  type ResearchState,
   type MapState,
   type TileState,
   type UnitState,
   type CityState,
+  type ProductionItem,
   type GameSetup,
   type PlayerSetup,
 } from './state';
@@ -18,6 +31,10 @@ export type {
   TurnEnded,
   TurnStarted,
   UnitMoved,
+  CityFounded,
+  CityGrew,
+  UnitProduced,
+  TechResearched,
   CommandRejectionReason,
 } from './events';
 export { applyCommand, type ApplyResult } from './reducer';
