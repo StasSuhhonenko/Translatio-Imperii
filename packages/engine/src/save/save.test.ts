@@ -34,6 +34,14 @@ describe('save serialization', () => {
     expect(deserialize(serialize(state))).toEqual(state);
   });
 
+  it('preserves the era across save/load (M4 acceptance)', () => {
+    // Mid-era, not at a boundary: both the index and the progress into it must come back.
+    const midEra: GameState = { ...sampleState(), currentEraIndex: 1, eraTurnCounter: 7 };
+    const loaded = deserialize(serialize(midEra));
+    expect(loaded.currentEraIndex).toBe(1);
+    expect(loaded.eraTurnCounter).toBe(7);
+  });
+
   it('preserves fog-of-war explored tiles across save/load', () => {
     const state = sampleState();
     const explored = state.players[0]!.exploredTiles;

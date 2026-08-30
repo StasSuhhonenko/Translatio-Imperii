@@ -14,9 +14,10 @@ describe('M0 scaffold wiring', () => {
     expect(content.units.length).toBeGreaterThan(0); // units authored in M3
     expect(content.techs.length).toBeGreaterThan(0); // techs authored in M3
     expect(content.spheres.length).toBeGreaterThan(0); // minimal Slavic sphere in M3
+    expect(content.eras.length).toBeGreaterThan(0); // era table in M4
   });
 
   it('exposes the engine surface', () => {
-    expect(ENGINE_VERSION).toBe(3);
+    expect(ENGINE_VERSION).toBe(4);
   });
 });

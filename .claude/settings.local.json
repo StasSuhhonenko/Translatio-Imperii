@@ -3,7 +3,11 @@
     "allow": [
       "WebSearch",
       "Bash(ls \"/c/Users/stani/Desktop/Programming_Education/Projects/\" && echo --- && ls \"/c/Users/stani/Desktop/Programming_Education/Projects/Historicism/\" 2>/dev/null && echo --- && ls \"/c/Users/stani/Desktop/Programming_Education/Projects/Historicism/docs\" 2>/dev/null)",
-      "Read(//c/Users/stani/Desktop/Programming_Education/Projects//**)"
+      "Read(//c/Users/stani/Desktop/Programming_Education/Projects//**)",
+      "Bash(npm run *)",
+      "Bash(npx vitest *)",
+      "Bash(npx eslint *)",
+      "Bash(git ls-tree *)"
     ]
   }
 }

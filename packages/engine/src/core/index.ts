@@ -35,6 +35,7 @@ export type {
   CityGrew,
   UnitProduced,
   TechResearched,
+  EraEnded,
   CommandRejectionReason,
 } from './events';
 export { applyCommand, type ApplyResult } from './reducer';
