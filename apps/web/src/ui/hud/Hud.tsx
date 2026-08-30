@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { contentIndex } from '@historicism/content';
-import { techCost } from '@historicism/engine';
+import { techCost, eraAt, isFinalEra } from '@historicism/engine';
 import { useGameStore, selectLocalPlayer } from '../../store/gameStore';
 
 const MAP_WIDTH = 26;
@@ -26,6 +26,13 @@ export default function Hud() {
     : undefined;
   const myTurn = game.activePlayerId === localPlayerId;
 
+  // Era readout (M4): the era's name, plus how far into it we are while it can still end.
+  const era = eraAt(game.currentEraIndex);
+  const eraName = era ? era.name : `Era ${game.currentEraIndex + 1}`;
+  const eraProgress = isFinalEra(game.currentEraIndex)
+    ? ''
+    : ` · ${game.eraTurnCounter}/${era ? era.lengthInTurns : '?'}`;
+
   return (
     <div className="hud">
       <div className="hud-row">
@@ -38,7 +45,10 @@ export default function Hud() {
         </div>
         <div className="hud-stat">
           <span className="hud-label">Era</span>
-          <span className="hud-value">{game.currentEraIndex + 1}</span>
+          <span className="hud-value">
+            {eraName}
+            {eraProgress}
+          </span>
         </div>
         <div className="hud-stat">
           <span className="hud-label">Civ</span>

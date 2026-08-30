@@ -9,6 +9,7 @@ import { tickCity, playerScienceIncome } from '../cities/economy';
 import { canFoundCityAt, cityNameFor } from '../cities/founding';
 import { advanceResearch, isTechAvailable } from '../tech/research';
 import { accumulateExplored } from '../visibility/visibility';
+import { applyEraEnd } from '../era/transition';
 
 export interface ApplyResult {
   readonly state: GameState;
@@ -53,8 +54,9 @@ export function applyCommand(state: GameState, command: Command): ApplyResult {
 }
 
 /**
- * End the issuer's turn: run their city economy (growth + production) and research, refresh fog, then
- * rotate. All cities tick off the same pre-tick snapshot, so ordering is irrelevant to the result.
+ * End the issuer's turn: run their city economy (growth + production) and research, refresh fog,
+ * rotate, then resolve the era-end trigger. All cities tick off the same pre-tick snapshot, so
+ * ordering is irrelevant to the result.
  */
 function endTurn(state: GameState, issuerId: PlayerId): ApplyResult {
   const events: GameEvent[] = [];
@@ -121,8 +123,13 @@ function endTurn(state: GameState, issuerId: PlayerId): ApplyResult {
   });
 
   events.push({ type: 'TurnEnded', playerId: issuerId, turn: finishedTurn });
-  events.push({ type: 'TurnStarted', playerId: rotated.activePlayerId, turn: rotated.turn });
-  return { state: rotated, events };
+
+  // The era is evaluated after rotation, so it can only turn over on a round boundary — `eraTurnCounter`
+  // moves only on a wrap, and every player therefore enters the new era together (M4).
+  const era = applyEraEnd(rotated);
+  events.push(...era.events);
+  events.push({ type: 'TurnStarted', playerId: era.state.activePlayerId, turn: era.state.turn });
+  return { state: era.state, events };
 }
 
 /**

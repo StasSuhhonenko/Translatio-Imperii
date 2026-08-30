@@ -3,6 +3,7 @@ import { createGame } from '../core/newGame';
 import { applyCommand } from '../core/reducer';
 import { replay, appendToLog, type CommandLog } from './log';
 import { hashState } from './hash';
+import { eraAt } from '../era/eras';
 import type { GameSetup } from '../core/state';
 import type { Command } from '../core/commands';
 
@@ -39,6 +40,24 @@ describe('determinism contract (expressed via the log module)', () => {
       log = appendToLog(log, command);
     });
     expect(hashState(replay(setup, log))).toBe(hashState(state));
+  });
+
+  /**
+   * M4: an era transition is a state change the engine makes *on its own* during END_TURN, not one a
+   * command names. Replay therefore has to re-derive it at exactly the same turn — the property M9's
+   * desync detection leans on — so the contract is tested across a boundary, not just within an era.
+   */
+  it('replays an era transition to an identical hash', () => {
+    const rounds = eraAt(0)!.lengthInTurns;
+    const throughAnEra: Command[] = Array.from({ length: rounds * setup.players.length }, (_u, i) => ({
+      issuerId: i % 2 === 0 ? 'p1' : 'p2',
+      type: 'END_TURN',
+    }));
+
+    const final = replay(setup, throughAnEra);
+    expect(final.currentEraIndex).toBe(1); // the boundary really was crossed
+    expect(final.eraTurnCounter).toBe(0);
+    expect(hashState(replay(setup, throughAnEra))).toBe(hashState(final));
   });
 
   it('hashState changes when state changes', () => {

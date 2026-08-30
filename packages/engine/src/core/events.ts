@@ -75,10 +75,28 @@ export interface TechResearched {
 }
 
 /**
+ * An era ended and the next one began (M4). Global, not per-player: every player shares
+ * `currentEraIndex`, and the transition fires once per round boundary, never once per player.
+ *
+ * This is the narrative beat the whole civ-switching mechanic hangs from — in M5 it is what sets each
+ * player's `pendingChoice` and opens the succession modal (design §6). The final era never ends, so
+ * this event never reports it.
+ */
+export interface EraEnded {
+  readonly type: 'EraEnded';
+  /** The era that just ended. */
+  readonly endedEraIndex: number;
+  /** The era now in progress — always `endedEraIndex + 1`. */
+  readonly newEraIndex: number;
+  /** The round on which the transition happened. */
+  readonly turn: number;
+}
+
+/**
  * The engine's output channel. The UI consumes events for animation/notifications; the future
  * recommendation engine will consume them too (PLAN §3) — which is why coverage should be complete
  * even where nothing listens yet. Events are facts about what happened; they are never re-applied to
- * state. The union grows per milestone (EraEnded, CivSwitched, … arrive with M4/M5).
+ * state. The union grows per milestone (CivSwitched arrives with M5).
  */
 export type GameEvent =
   | CommandRejected
@@ -88,4 +106,5 @@ export type GameEvent =
   | CityFounded
   | CityGrew
   | UnitProduced
-  | TechResearched;
+  | TechResearched
+  | EraEnded;

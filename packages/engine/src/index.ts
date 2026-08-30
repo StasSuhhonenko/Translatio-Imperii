@@ -1,12 +1,12 @@
 /**
- * Engine public surface (through M3).
+ * Engine public surface (through M4).
  *
  * The pure, deterministic core: state + commands + events, the `applyCommand` reducer, the seeded RNG,
- * the log/replay/hash utilities, save serialization, and the M3 systems — map/pathfinding, unit
- * movement, city economy, tech research, and fog-of-war visibility — all under the §3
+ * the log/replay/hash utilities, save serialization, and the gameplay systems — map/pathfinding, unit
+ * movement, city economy, tech research, fog-of-war visibility, and the era system — all under the §3
  * multiplayer-readiness invariants. No React, no DOM, no I/O (lint-enforced).
  */
-export const ENGINE_VERSION = 3 as const;
+export const ENGINE_VERSION = 4 as const;
 
 // --- core: state, commands, events, reducer, setup ---
 export type {
@@ -37,6 +37,7 @@ export type {
   CityGrew,
   UnitProduced,
   TechResearched,
+  EraEnded,
   CommandRejectionReason,
   ApplyResult,
 } from './core';
@@ -104,6 +105,18 @@ export {
   advanceResearch,
   type ResearchAdvance,
 } from './tech';
+
+// --- era: era table lookups + the swappable era-end trigger ---
+export {
+  eraCount,
+  eraAt,
+  isFinalEra,
+  applyEraEnd,
+  FixedTurnsEraEndRule,
+  defaultEraEndRule,
+  type EraEndRule,
+  type EraEndResult,
+} from './era';
 
 // --- visibility: fog of war (per-player, deterministic, serialized) ---
 export {

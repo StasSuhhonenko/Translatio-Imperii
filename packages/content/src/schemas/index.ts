@@ -10,4 +10,6 @@ export { TechSchema } from './tech';
 export type { TechDef } from './tech';
 export { CivSchema, TraitSetSchema, SphereSchema } from './civ';
 export type { CivDef, TraitSet, SphereDef } from './civ';
-export type { CivId, SphereId, TerrainId, TechId, UnitTypeId } from './ids';
+export { EraSchema } from './era';
+export type { EraDef } from './era';
+export type { CivId, SphereId, TerrainId, TechId, UnitTypeId, EraId } from './ids';

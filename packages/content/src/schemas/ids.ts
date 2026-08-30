@@ -11,3 +11,4 @@ export type SphereId = string;
 export type TerrainId = string;
 export type TechId = string;
 export type UnitTypeId = string;
+export type EraId = string;

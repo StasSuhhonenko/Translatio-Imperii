@@ -6,6 +6,7 @@ import {
   findPath,
   tileAt,
   computeVisibleTiles,
+  eraAt,
   hexKey,
   type GameState,
   type HexCoord,
@@ -38,6 +39,15 @@ function makeGame(seed: string, width: number, height: number): GameState {
     players: [{ id: LOCAL_PLAYER, civId: LOCAL_CIV }],
     map: { width, height },
   });
+}
+
+/** The HUD line for an era transition, resolving both era indices to their authored names. */
+function eraEndNotice(endedIndex: number, newIndex: number): string {
+  const ended = eraAt(endedIndex);
+  const started = eraAt(newIndex);
+  const from = ended ? ended.name : `Era ${endedIndex + 1}`;
+  const to = started ? started.name : `Era ${newIndex + 1}`;
+  return `The ${from} has ended. The ${to} begins.`;
 }
 
 /** An own unit standing on `hex`, if any (used for click-to-select). */
@@ -168,8 +178,14 @@ export const useGameStore = create<GameStore>((set, get) => {
       if (game.activePlayerId !== localPlayerId) {
         return;
       }
-      dispatch({ issuerId: localPlayerId, type: 'END_TURN' });
+      const events = dispatch({ issuerId: localPlayerId, type: 'END_TURN' });
       set({ selectedUnitId: null });
+
+      // M4: narrate the era turning over. M5 replaces this line with the succession modal.
+      const eraEnded = events.find((e) => e.type === 'EraEnded');
+      if (eraEnded && eraEnded.type === 'EraEnded') {
+        set({ notice: eraEndNotice(eraEnded.endedEraIndex, eraEnded.newEraIndex) });
+      }
     },
   };
 });
