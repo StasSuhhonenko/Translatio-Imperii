@@ -21,6 +21,10 @@ export {
   type UnitState,
   type CityState,
   type ProductionItem,
+  type CivPathEntry,
+  type RecommendationInfo,
+  type SuccessionCandidate,
+  type PendingChoice,
   type GameSetup,
   type PlayerSetup,
 } from './state';
@@ -36,6 +40,7 @@ export type {
   UnitProduced,
   TechResearched,
   EraEnded,
+  CivSwitched,
   CommandRejectionReason,
 } from './events';
 export { applyCommand, type ApplyResult } from './reducer';

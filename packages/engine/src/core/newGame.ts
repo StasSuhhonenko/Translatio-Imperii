@@ -79,6 +79,9 @@ export function createGame(setup: GameSetup): GameState {
     players: setup.players.map((p) => ({
       id: p.id,
       civId: p.civId,
+      // The lineage opens with the starting civ, held since turn 1 and not yet succeeded (M5).
+      civPath: [{ civId: p.civId, fromTurn: 1, toTurn: null }],
+      pendingChoice: null,
       research: { currentTechId: null, progress: 0, completed: [] },
       exploredTiles: {},
       cityNameCursors: {},
@@ -87,6 +90,7 @@ export function createGame(setup: GameSetup): GameState {
     cities: {},
     units,
     nextEntityId,
+    injectedCandidates: {},
   };
 
   // Seed each player's fog of war from their starting units' sight.

@@ -18,6 +18,6 @@ describe('M0 scaffold wiring', () => {
   });
 
   it('exposes the engine surface', () => {
-    expect(ENGINE_VERSION).toBe(4);
+    expect(ENGINE_VERSION).toBe(5);
   });
 });

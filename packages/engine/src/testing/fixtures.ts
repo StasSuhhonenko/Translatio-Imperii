@@ -1,5 +1,6 @@
 import type { CivId, TerrainId, UnitTypeId } from '@historicism/content';
 import { offsetToAxial } from '../map/hex';
+import { SAVE_VERSION } from '../core/state';
 import type {
   CityState,
   GameState,
@@ -28,13 +29,16 @@ export function flatMap(width: number, height: number, terrainId: TerrainId = 'g
   return { width, height, tiles };
 }
 
-export function mkPlayer(id: PlayerId, civId: CivId): PlayerState {
+export function mkPlayer(id: PlayerId, civId: CivId, overrides: Partial<PlayerState> = {}): PlayerState {
   return {
     id,
     civId,
+    civPath: [{ civId, fromTurn: 1, toTurn: null }],
+    pendingChoice: null,
     research: { currentTechId: null, progress: 0, completed: [] },
     exploredTiles: {},
     cityNameCursors: {},
+    ...overrides,
   };
 }
 
@@ -70,7 +74,7 @@ export function mkCity(
 export function mkState(overrides: Partial<GameState> = {}): GameState {
   const players = overrides.players ?? [mkPlayer('p1', 'samo')];
   return {
-    saveVersion: 3,
+    saveVersion: SAVE_VERSION,
     seed: 'fixture',
     rngState: { a: 1 },
     turn: 1,
@@ -82,6 +86,7 @@ export function mkState(overrides: Partial<GameState> = {}): GameState {
     cities: {},
     units: {},
     nextEntityId: 1,
+    injectedCandidates: {},
     ...overrides,
   };
 }

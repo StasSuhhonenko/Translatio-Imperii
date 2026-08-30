@@ -1,4 +1,4 @@
-import type { TechId, UnitTypeId } from '@historicism/content';
+import type { CivId, TechId, UnitTypeId } from '@historicism/content';
 import type { Command } from './commands';
 import type { PlayerId, UnitId, CityId } from './ids';
 import type { HexCoord } from './coords';
@@ -19,7 +19,11 @@ export type CommandRejectionReason =
   | 'NO_SUCH_CITY'
   | 'NOT_YOUR_CITY'
   | 'UNKNOWN_UNIT_TYPE'
-  | 'TECH_UNAVAILABLE';
+  | 'TECH_UNAVAILABLE'
+  | 'UNKNOWN_PLAYER'
+  | 'PENDING_CHOICE'
+  | 'NO_PENDING_CHOICE'
+  | 'NOT_A_CANDIDATE';
 
 export interface CommandRejected {
   readonly type: 'CommandRejected';
@@ -93,10 +97,25 @@ export interface EraEnded {
 }
 
 /**
+ * A player adopted a successor civilization (M5) — the narrative moment the whole mechanic exists for,
+ * which the UI plays as such (design §6 step 5). Per-player, because each player resolves their own
+ * succession; a two-player game at one era boundary produces two of these, in choice order.
+ */
+export interface CivSwitched {
+  readonly type: 'CivSwitched';
+  readonly playerId: PlayerId;
+  readonly fromCivId: CivId;
+  readonly toCivId: CivId;
+  /** The era the player is entering under the new civ. */
+  readonly eraIndex: number;
+  readonly turn: number;
+}
+
+/**
  * The engine's output channel. The UI consumes events for animation/notifications; the future
  * recommendation engine will consume them too (PLAN §3) — which is why coverage should be complete
  * even where nothing listens yet. Events are facts about what happened; they are never re-applied to
- * state. The union grows per milestone (CivSwitched arrives with M5).
+ * state.
  */
 export type GameEvent =
   | CommandRejected
@@ -107,4 +126,5 @@ export type GameEvent =
   | CityGrew
   | UnitProduced
   | TechResearched
-  | EraEnded;
+  | EraEnded
+  | CivSwitched;

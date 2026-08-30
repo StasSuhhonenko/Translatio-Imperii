@@ -1,12 +1,12 @@
 /**
- * Engine public surface (through M4).
+ * Engine public surface (through M5).
  *
  * The pure, deterministic core: state + commands + events, the `applyCommand` reducer, the seeded RNG,
  * the log/replay/hash utilities, save serialization, and the gameplay systems — map/pathfinding, unit
- * movement, city economy, tech research, fog-of-war visibility, and the era system — all under the §3
- * multiplayer-readiness invariants. No React, no DOM, no I/O (lint-enforced).
+ * movement, city economy, tech research, fog-of-war visibility, the era system, and civ-switching —
+ * all under the §3 multiplayer-readiness invariants. No React, no DOM, no I/O (lint-enforced).
  */
-export const ENGINE_VERSION = 4 as const;
+export const ENGINE_VERSION = 5 as const;
 
 // --- core: state, commands, events, reducer, setup ---
 export type {
@@ -24,6 +24,10 @@ export type {
   UnitState,
   CityState,
   ProductionItem,
+  CivPathEntry,
+  RecommendationInfo,
+  SuccessionCandidate,
+  PendingChoice,
   GameSetup,
   PlayerSetup,
   Command,
@@ -38,6 +42,7 @@ export type {
   UnitProduced,
   TechResearched,
   EraEnded,
+  CivSwitched,
   CommandRejectionReason,
   ApplyResult,
 } from './core';
@@ -117,6 +122,15 @@ export {
   type EraEndRule,
   type EraEndResult,
 } from './era';
+
+// --- succession: candidate resolution + the civ transition (no scoring — PLAN §5) ---
+export {
+  SuccessionResolver,
+  defaultSuccessionResolver,
+  openSuccessionChoices,
+  applyCivSwitch,
+  type SuccessionResult,
+} from './succession';
 
 // --- visibility: fog of war (per-player, deterministic, serialized) ---
 export {

@@ -11,8 +11,8 @@ export function serialize(state: GameState): string {
  * Parse and migrate a saved game to the current `SAVE_VERSION`.
  *
  * The migration chain upgrades one version at a time, so old saves keep loading as the schema grows
- * (research + fog of war in M3, civPath + pendingChoice in M5 will each add a step). Throws on a
- * corrupt or future-versioned save (a load-time error, not a game-rule violation).
+ * (research + fog of war in M3, civPath + pendingChoice in M5). Throws on a corrupt or
+ * future-versioned save (a load-time error, not a game-rule violation).
  */
 export function deserialize(json: string): GameState {
   const raw = JSON.parse(json) as { readonly saveVersion?: unknown };
@@ -39,6 +39,10 @@ function migrateToCurrent(raw: Record<string, unknown>, fromVersion: number): Ga
   if (version < 3) {
     state = migrateV2toV3(state);
     version = 3;
+  }
+  if (version < 4) {
+    state = migrateV3toV4(state);
+    version = 4;
   }
 
   if (version !== SAVE_VERSION) {
@@ -76,6 +80,23 @@ function migrateV2toV3(state: Record<string, unknown>): Record<string, unknown> 
   }));
   const nextEntityId = Object.keys(units).length + Object.keys(cities).length + 1;
   return { ...state, saveVersion: 3, players, units, cities, nextEntityId };
+}
+
+/**
+ * v3 → v4 (M5): civ-switching. Each player gains `civPath` and `pendingChoice`, and the state gains the
+ * `injectedCandidates` seam. A v3 save predates switching entirely, so its player has held its civ since
+ * turn 1 — that is exactly one open `civPath` entry — and can have nothing pending.
+ */
+function migrateV3toV4(state: Record<string, unknown>): Record<string, unknown> {
+  const players = asArray(state.players).map((p) => {
+    const player = p as Record<string, unknown>;
+    return {
+      ...player,
+      civPath: [{ civId: player.civId, fromTurn: 1, toTurn: null }],
+      pendingChoice: null,
+    };
+  });
+  return { ...state, saveVersion: 4, players, injectedCandidates: {} };
 }
 
 function asArray(value: unknown): readonly unknown[] {

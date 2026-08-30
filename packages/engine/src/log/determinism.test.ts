@@ -6,12 +6,18 @@ import { hashState } from './hash';
 import { eraAt } from '../era/eras';
 import type { GameSetup } from '../core/state';
 import type { Command } from '../core/commands';
+import type { GameEvent } from '../core/events';
 
+/**
+ * Both players start on an era-0 civ, as a real game start does. (A player parked on a later-era civ
+ * simply has no successor when era 0 ends — correct, but it would make the switch-replay test below
+ * assert on an artifact of the fixture rather than on the contract.)
+ */
 const setup: GameSetup = {
   seed: 'determinism-seed',
   players: [
     { id: 'p1', civId: 'samo' },
-    { id: 'p2', civId: 'moravia' },
+    { id: 'p2', civId: 'samo' },
   ],
 };
 
@@ -43,21 +49,45 @@ describe('determinism contract (expressed via the log module)', () => {
   });
 
   /**
-   * M4: an era transition is a state change the engine makes *on its own* during END_TURN, not one a
-   * command names. Replay therefore has to re-derive it at exactly the same turn — the property M9's
-   * desync detection leans on — so the contract is tested across a boundary, not just within an era.
+   * M4/M5: an era transition — and the successor choice it opens — is a state change the engine makes
+   * *on its own* during END_TURN, not one a command names. Replay therefore has to re-derive it at
+   * exactly the same turn, and then apply the recorded `CHOOSE_SUCCESSOR` against the same candidate
+   * list. That is the property M9's desync detection leans on, so the contract is tested across an era
+   * boundary and a civ switch, not just within a single era.
    */
-  it('replays an era transition to an identical hash', () => {
+  it('replays an era transition and the civ switch it opens to an identical hash', () => {
     const rounds = eraAt(0)!.lengthInTurns;
-    const throughAnEra: Command[] = Array.from({ length: rounds * setup.players.length }, (_u, i) => ({
-      issuerId: i % 2 === 0 ? 'p1' : 'p2',
-      type: 'END_TURN',
-    }));
+    const perRound = setup.players.length;
+    let state = createGame(setup);
+    let log: CommandLog = [];
+    const events: GameEvent[] = [];
 
-    const final = replay(setup, throughAnEra);
-    expect(final.currentEraIndex).toBe(1); // the boundary really was crossed
-    expect(final.eraTurnCounter).toBe(0);
-    expect(hashState(replay(setup, throughAnEra))).toBe(hashState(final));
+    // A full era, plus one round for each player to resolve the succession it opens.
+    Array.from({ length: rounds * perRound + perRound }).forEach(() => {
+      const pending = state.players.find((p) => p.id === state.activePlayerId)!.pendingChoice;
+      if (pending !== null) {
+        const choice: Command = {
+          issuerId: state.activePlayerId,
+          type: 'CHOOSE_SUCCESSOR',
+          civId: pending.candidates[0]!.civId,
+        };
+        const chosen = applyCommand(state, choice);
+        state = chosen.state;
+        log = appendToLog(log, choice);
+        events.push(...chosen.events);
+      }
+
+      const endTurn: Command = { issuerId: state.activePlayerId, type: 'END_TURN' };
+      const result = applyCommand(state, endTurn);
+      expect(result.events.some((e) => e.type === 'CommandRejected')).toBe(false);
+      state = result.state;
+      log = appendToLog(log, endTurn);
+      events.push(...result.events);
+    });
+
+    expect(state.currentEraIndex).toBe(1); // the boundary really was crossed
+    expect(events.filter((e) => e.type === 'CivSwitched')).toHaveLength(perRound);
+    expect(hashState(replay(setup, log))).toBe(hashState(state));
   });
 
   it('hashState changes when state changes', () => {

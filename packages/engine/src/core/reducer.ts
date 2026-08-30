@@ -10,6 +10,7 @@ import { canFoundCityAt, cityNameFor } from '../cities/founding';
 import { advanceResearch, isTechAvailable } from '../tech/research';
 import { accumulateExplored } from '../visibility/visibility';
 import { applyEraEnd } from '../era/transition';
+import { openSuccessionChoices, applyCivSwitch } from '../succession/transition';
 
 export interface ApplyResult {
   readonly state: GameState;
@@ -35,13 +36,16 @@ function playerOf(state: GameState, id: PlayerId): PlayerState {
  * checks are trivially satisfied — they exist so the M9 server gets authorization for free.
  */
 export function applyCommand(state: GameState, command: Command): ApplyResult {
-  if (command.issuerId !== state.activePlayerId) {
+  if (!state.players.some((p) => p.id === command.issuerId)) {
+    return rejected(state, command, 'UNKNOWN_PLAYER');
+  }
+  if (isTurnBound(command) && command.issuerId !== state.activePlayerId) {
     return rejected(state, command, 'NOT_YOUR_TURN');
   }
 
   switch (command.type) {
     case 'END_TURN':
-      return endTurn(state, command.issuerId);
+      return endTurn(state, command);
     case 'MOVE_UNIT':
       return moveUnit(state, command);
     case 'FOUND_CITY':
@@ -50,7 +54,19 @@ export function applyCommand(state: GameState, command: Command): ApplyResult {
       return setProduction(state, command);
     case 'SET_RESEARCH':
       return setResearch(state, command);
+    case 'CHOOSE_SUCCESSOR':
+      return chooseSuccessor(state, command);
   }
+}
+
+/**
+ * Whether a command may only be issued on the issuer's own turn. Everything that acts on the shared
+ * board is; `CHOOSE_SUCCESSOR` is not, because `pendingChoice` is per-player state (PLAN §3 invariant
+ * 4). A player must be able to resolve their own succession while someone else is acting — that is what
+ * "per-player, not global" has to mean once M9 makes the other players remote.
+ */
+function isTurnBound(command: Command): boolean {
+  return command.type !== 'CHOOSE_SUCCESSOR';
 }
 
 /**
@@ -58,7 +74,14 @@ export function applyCommand(state: GameState, command: Command): ApplyResult {
  * rotate, then resolve the era-end trigger. All cities tick off the same pre-tick snapshot, so
  * ordering is irrelevant to the result.
  */
-function endTurn(state: GameState, issuerId: PlayerId): ApplyResult {
+function endTurn(state: GameState, command: CommandOf<'END_TURN'>): ApplyResult {
+  const issuerId = command.issuerId;
+  // A player owing a successor choice cannot advance the game until they make it (design §6 step 2).
+  // The game is fully savable in this state.
+  if (playerOf(state, issuerId).pendingChoice !== null) {
+    return rejected(state, command, 'PENDING_CHOICE');
+  }
+
   const events: GameEvent[] = [];
   const scienceIncome = playerScienceIncome(state, issuerId);
 
@@ -128,8 +151,34 @@ function endTurn(state: GameState, issuerId: PlayerId): ApplyResult {
   // moves only on a wrap, and every player therefore enters the new era together (M4).
   const era = applyEraEnd(rotated);
   events.push(...era.events);
-  events.push({ type: 'TurnStarted', playerId: era.state.activePlayerId, turn: era.state.turn });
-  return { state: era.state, events };
+
+  // A new era opens each player's succession choice (design §6 step 1). Comparing indices rather than
+  // reading `era.events` keeps this honest about *what* changed rather than about what was announced.
+  const afterEra =
+    era.state.currentEraIndex === rotated.currentEraIndex
+      ? era.state
+      : openSuccessionChoices(era.state);
+
+  events.push({ type: 'TurnStarted', playerId: afterEra.activePlayerId, turn: afterEra.turn });
+  return { state: afterEra, events };
+}
+
+/**
+ * Adopt a successor civilization (design §6 step 4). Not turn-bound — see `isTurnBound`.
+ *
+ * Any candidate the resolver offered is accepted: belief and behaviour will weight the *recommendation*
+ * a later milestone shows, but eligibility is never gated (design §5.1, resolved — rule 4 has no
+ * carve-outs). The only rejections are "you have no choice pending" and "that civ was not offered".
+ */
+function chooseSuccessor(state: GameState, command: CommandOf<'CHOOSE_SUCCESSOR'>): ApplyResult {
+  const choice = playerOf(state, command.issuerId).pendingChoice;
+  if (choice === null) {
+    return rejected(state, command, 'NO_PENDING_CHOICE');
+  }
+  if (!choice.candidates.some((candidate) => candidate.civId === command.civId)) {
+    return rejected(state, command, 'NOT_A_CANDIDATE');
+  }
+  return applyCivSwitch(state, command.issuerId, command.civId);
 }
 
 /**
