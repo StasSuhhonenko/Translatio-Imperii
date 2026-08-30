@@ -7,24 +7,26 @@ import { content } from '@historicism/content';
 import {
   axialToPixel,
   pixelToAxial,
-  tileAt,
-  type GameState,
-  type HexCoord,
+  computeVisibleTiles,
+  hexKey,
 } from '@historicism/engine';
 import { PlaceholderArtProvider } from './TileArtProvider';
-import { drawSelection } from './mapView';
+import { UnitArtProvider, ownerColor } from './UnitArtProvider';
+import { drawSelection, drawFog } from './mapView';
 import { useGameStore } from '../../store/gameStore';
 
 const HEX_SIZE = 26;
 
 /**
- * The PixiJS v8 canvas host (PLAN §6). One `Application` per mount, created in an effect and fully
- * destroyed on cleanup — so React StrictMode's dev double-mount can't leak a WebGL context (the async
- * `init` is guarded by a `disposed` flag). All React UI stays as DOM overlays; nothing is built inside
- * Pixi. Tile picking is math-based: pixi-viewport reports world coordinates on a click, which the
- * engine's `pixelToAxial` turns into a hex — no per-tile interactive sprites.
+ * The PixiJS v8 canvas host (PLAN §6). The `Application` is created **once per session** and its dynamic
+ * layers (fog, cities, units, selection) are redrawn from a Zustand subscription — never re-initialised
+ * per command (which would leak WebGL contexts and thrash the GPU). A new game remounts this component
+ * via a React `key`, so terrain — static within a session — is built a single time.
+ *
+ * StrictMode's dev double-mount is handled by the `disposed` flag guarding the async `init`. All React
+ * UI stays as DOM overlays; nothing is built inside Pixi. Tile picking is math-based (`pixelToAxial`).
  */
-export default function MapCanvas({ game }: { game: GameState }) {
+export default function MapCanvas() {
   const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -35,7 +37,8 @@ export default function MapCanvas({ game }: { game: GameState }) {
 
     let disposed = false;
     let app: Application | null = null;
-    let provider: PlaceholderArtProvider | null = null;
+    let tileProvider: PlaceholderArtProvider | null = null;
+    let unitProvider: UnitArtProvider | null = null;
     let unsubscribe: (() => void) | null = null;
 
     const init = async (): Promise<void> => {
@@ -54,11 +57,18 @@ export default function MapCanvas({ game }: { game: GameState }) {
       app = application;
       host.appendChild(application.canvas);
 
-      const artProvider = new PlaceholderArtProvider(application, content.terrain, HEX_SIZE);
-      provider = artProvider;
+      const initial = useGameStore.getState().game;
+      tileProvider = new PlaceholderArtProvider(application, content.terrain, HEX_SIZE);
+      unitProvider = new UnitArtProvider(
+        application,
+        content.units.map((u) => u.id),
+        HEX_SIZE,
+      );
+      const tiles = tileProvider;
+      const units = unitProvider;
 
-      const worldWidth = HEX_SIZE * Math.sqrt(3) * (game.map.width + 1);
-      const worldHeight = HEX_SIZE * 1.5 * (game.map.height + 1);
+      const worldWidth = HEX_SIZE * Math.sqrt(3) * (initial.map.width + 1);
+      const worldHeight = HEX_SIZE * 1.5 * (initial.map.height + 1);
       const viewport = new Viewport({
         screenWidth: host.clientWidth,
         screenHeight: host.clientHeight,
@@ -69,10 +79,10 @@ export default function MapCanvas({ game }: { game: GameState }) {
       application.stage.addChild(viewport);
       viewport.drag().pinch().wheel().decelerate().clampZoom({ minScale: 0.35, maxScale: 3 });
 
-      // One container per concern; sprites share terrain textures so Pixi batches the draw calls.
+      // One container/graphics per concern, in draw order: terrain → fog → cities → units → selection.
       const terrainLayer = new Container();
-      game.map.tiles.forEach((tile) => {
-        const sprite = new Sprite(artProvider.textureFor(tile.terrainId));
+      initial.map.tiles.forEach((tile) => {
+        const sprite = new Sprite(tiles.textureFor(tile.terrainId));
         const { x, y } = axialToPixel(tile.position, HEX_SIZE);
         sprite.anchor.set(0.5);
         sprite.position.set(x, y);
@@ -80,23 +90,78 @@ export default function MapCanvas({ game }: { game: GameState }) {
       });
       viewport.addChild(terrainLayer);
 
+      const fogLayer = new Graphics();
+      viewport.addChild(fogLayer);
+      const cityLayer = new Container();
+      viewport.addChild(cityLayer);
+      const unitLayer = new Container();
+      viewport.addChild(unitLayer);
       const selectionLayer = new Graphics();
       viewport.addChild(selectionLayer);
 
       viewport.moveCenter(
-        (HEX_SIZE * Math.sqrt(3) * (game.map.width - 1)) / 2,
-        (HEX_SIZE * 1.5 * (game.map.height - 1)) / 2,
+        (HEX_SIZE * Math.sqrt(3) * (initial.map.width - 1)) / 2,
+        (HEX_SIZE * 1.5 * (initial.map.height - 1)) / 2,
       );
 
       viewport.on('clicked', (event) => {
         const hex = pixelToAxial({ x: event.world.x, y: event.world.y }, HEX_SIZE);
-        useGameStore.getState().selectHex(tileAt(game.map, hex) ? hex : null);
+        useGameStore.getState().clickTile(hex);
       });
 
-      const renderSelection = (hex: HexCoord | null): void =>
-        drawSelection(selectionLayer, hex, HEX_SIZE);
-      renderSelection(useGameStore.getState().selectedHex);
-      unsubscribe = useGameStore.subscribe((state) => renderSelection(state.selectedHex));
+      const ownerIndexOf = (ownerId: string): number =>
+        Math.max(0, initial.players.findIndex((p) => p.id === ownerId));
+
+      const clearContainer = (container: Container): void => {
+        container.removeChildren().forEach((child) => child.destroy());
+      };
+
+      // Redraw the dynamic layers from current engine state — the UI only asks what it may see.
+      const redraw = (): void => {
+        const { game, localPlayerId, selectedHex } = useGameStore.getState();
+        const player = game.players.find((p) => p.id === localPlayerId) ?? game.players[0]!;
+        const visibleKeys = new Set(Object.keys(computeVisibleTiles(game, localPlayerId)));
+        const explored = player.exploredTiles;
+
+        drawFog(fogLayer, game.map.tiles, visibleKeys, explored, HEX_SIZE);
+
+        // Cities: shown where the tile is remembered (visible or explored).
+        clearContainer(cityLayer);
+        Object.values(game.cities).forEach((city) => {
+          const key = hexKey(city.position);
+          if (!visibleKeys.has(key) && explored[key] !== true) {
+            return;
+          }
+          const sprite = new Sprite(units.cityTexture());
+          const { x, y } = axialToPixel(city.position, HEX_SIZE);
+          sprite.anchor.set(0.5);
+          sprite.position.set(x, y);
+          sprite.scale.set(1.2);
+          sprite.tint = ownerColor(ownerIndexOf(city.ownerId));
+          cityLayer.addChild(sprite);
+        });
+
+        // Units: own units always; foreign units only while their tile is visible now.
+        clearContainer(unitLayer);
+        Object.values(game.units).forEach((unit) => {
+          const own = unit.ownerId === localPlayerId;
+          if (!own && !visibleKeys.has(hexKey(unit.position))) {
+            return;
+          }
+          const sprite = new Sprite(units.textureForUnit(unit.typeId));
+          const { x, y } = axialToPixel(unit.position, HEX_SIZE);
+          sprite.anchor.set(0.5);
+          sprite.position.set(x, y - HEX_SIZE * 0.1);
+          sprite.tint = ownerColor(ownerIndexOf(unit.ownerId));
+          sprite.alpha = own && unit.movementRemaining === 0 ? 0.55 : 1;
+          unitLayer.addChild(sprite);
+        });
+
+        drawSelection(selectionLayer, selectedHex, HEX_SIZE);
+      };
+
+      redraw();
+      unsubscribe = useGameStore.subscribe(redraw);
     };
 
     void init();
@@ -104,12 +169,12 @@ export default function MapCanvas({ game }: { game: GameState }) {
     return () => {
       disposed = true;
       unsubscribe?.();
-      // Destroy children first (texture: false), then free the provider's shared textures.
       app?.destroy(true, { children: true, texture: false });
       app = null;
-      provider?.destroy();
+      tileProvider?.destroy();
+      unitProvider?.destroy();
     };
-  }, [game]);
+  }, []);
 
   return <div ref={hostRef} className="map-host" />;
 }

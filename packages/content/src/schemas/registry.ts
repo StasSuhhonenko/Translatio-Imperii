@@ -1,18 +1,22 @@
 import { z } from 'zod';
 import { TerrainSchema } from './terrain';
+import { UnitSchema } from './unit';
+import { TechSchema } from './tech';
+import { SphereSchema } from './civ';
 
 /**
  * The content-registry envelope.
  *
- * Content schemas are authored in their own milestones (M2 terrain, M3 units/techs, M6 spheres/civs).
- * Types not yet authored are validated-but-empty containers, so the load-time validation pipeline
- * exists from M0 and each content type slots into a schema that is already wired up.
+ * Content schemas are authored in their own milestones (M2 terrain, M3 units/techs/spheres, M6 full
+ * sphere buildout). Each content type slots into a schema wired up here, so the load-time validation
+ * pipeline has existed since M0. Deeper graph-integrity checks (succession DAG, tech prerequisites)
+ * run in scripts/validate-content.ts (CI/prebuild, wired up in M6).
  */
 export const ContentRegistrySchema = z.object({
   terrain: z.array(TerrainSchema).readonly(),
-  units: z.array(z.unknown()).readonly(),
-  techs: z.array(z.unknown()).readonly(),
-  spheres: z.array(z.unknown()).readonly(),
+  units: z.array(UnitSchema).readonly(),
+  techs: z.array(TechSchema).readonly(),
+  spheres: z.array(SphereSchema).readonly(),
 });
 
 export type ContentRegistry = z.infer<typeof ContentRegistrySchema>;

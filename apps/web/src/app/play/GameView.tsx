@@ -1,46 +1,29 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
-import DebugPanel from '../../ui/panels/DebugPanel';
+import Hud from '../../ui/hud/Hud';
+import SelectionPanel from '../../ui/panels/SelectionPanel';
+import ResearchPanel from '../../ui/panels/ResearchPanel';
 
 // PixiJS is WebGL/DOM-only, so the canvas host is client-only (never server-rendered).
 const MapCanvas = dynamic(() => import('../../ui/map/MapCanvas'), { ssr: false });
 
-const MAP_WIDTH = 26;
-const MAP_HEIGHT = 18;
-
+/**
+ * The /play shell (M3): the Pixi map canvas with DOM overlays for HUD and panels. The canvas is keyed by
+ * the session (seed + map size), so starting a new game fully remounts it — rebuilding static terrain —
+ * while in-game commands only redraw the canvas's dynamic layers via the store subscription.
+ */
 export default function GameView() {
   const game = useGameStore((s) => s.game);
-  const newGame = useGameStore((s) => s.newGame);
-  const [seed, setSeed] = useState(game.seed);
+  const sessionKey = `${game.seed}:${game.map.width}x${game.map.height}`;
 
   return (
     <div className="game-view">
-      <MapCanvas game={game} />
-      <div className="hud">
-        <Link className="hud-link" href="/">
-          ← Menu
-        </Link>
-        <form
-          className="seed-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            newGame({ seed, width: MAP_WIDTH, height: MAP_HEIGHT });
-          }}
-        >
-          <input
-            aria-label="Map seed"
-            value={seed}
-            onChange={(event) => setSeed(event.target.value)}
-            placeholder="seed"
-          />
-          <button type="submit">Generate</button>
-        </form>
-      </div>
-      <DebugPanel />
+      <MapCanvas key={sessionKey} />
+      <Hud />
+      <SelectionPanel />
+      <ResearchPanel />
     </div>
   );
 }

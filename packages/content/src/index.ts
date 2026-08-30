@@ -1,4 +1,5 @@
 import { ContentRegistrySchema, type ContentRegistry } from './schemas/registry';
+import { buildIndex, type ContentIndex } from './lookup';
 import { terrain } from './terrain';
 import { units } from './units';
 import { techs } from './techs';
@@ -16,8 +17,14 @@ export const content: ContentRegistry = ContentRegistrySchema.parse({
   spheres,
 });
 
+/** O(1) id → def lookups over the validated registry (see lookup.ts). */
+export const contentIndex: ContentIndex = buildIndex(content);
+
 export { ContentRegistrySchema };
 export type { ContentRegistry };
-export { TerrainSchema } from './schemas/terrain';
-export type { TerrainDef } from './schemas/terrain';
+export type { ContentIndex };
+export { TerrainSchema, YieldSchema, YieldDeltaSchema } from './schemas';
+export { UnitSchema, TechSchema, CivSchema, TraitSetSchema, SphereSchema } from './schemas';
+export type { TerrainDef, YieldSet, YieldDelta } from './schemas';
+export type { UnitDef, TechDef, CivDef, TraitSet, SphereDef } from './schemas';
 export type { CivId, SphereId, TerrainId, TechId, UnitTypeId } from './schemas/ids';

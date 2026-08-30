@@ -36,6 +36,10 @@ function migrateToCurrent(raw: Record<string, unknown>, fromVersion: number): Ga
     state = migrateV1toV2(state);
     version = 2;
   }
+  if (version < 3) {
+    state = migrateV2toV3(state);
+    version = 3;
+  }
 
   if (version !== SAVE_VERSION) {
     throw new Error(`No migration path from save version ${fromVersion} to ${SAVE_VERSION}.`);
@@ -48,4 +52,43 @@ function migrateV1toV2(state: Record<string, unknown>): Record<string, unknown> 
   const map = (state.map ?? {}) as Record<string, unknown>;
   const tiles = Array.isArray(map.tiles) ? map.tiles : [];
   return { ...state, saveVersion: 2, map: { ...map, tiles } };
+}
+
+/**
+ * v2 → v3 (M3): units gain `movementRemaining`, cities gain the economy fields, and each player gains
+ * `research`, `exploredTiles`, and `cityNameCursors`. Old saves predate FOUND_CITY/units-in-play, so the
+ * defaults are the natural empties; a v2 unit (only tests injected any) is stopped for the turn.
+ */
+function migrateV2toV3(state: Record<string, unknown>): Record<string, unknown> {
+  const players = asArray(state.players).map((p) => ({
+    ...(p as Record<string, unknown>),
+    research: { currentTechId: null, progress: 0, completed: [] },
+    exploredTiles: {},
+    cityNameCursors: {},
+  }));
+  const units = mapValues(state.units, (u) => ({ ...u, movementRemaining: 0 }));
+  const cities = mapValues(state.cities, (c) => ({
+    ...c,
+    population: 1,
+    foodStored: 0,
+    production: null,
+    productionStored: 0,
+  }));
+  const nextEntityId = Object.keys(units).length + Object.keys(cities).length + 1;
+  return { ...state, saveVersion: 3, players, units, cities, nextEntityId };
+}
+
+function asArray(value: unknown): readonly unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+/** Map over a `Record<id, object>` value-by-value, preserving keys. */
+function mapValues(
+  value: unknown,
+  fn: (entry: Record<string, unknown>) => Record<string, unknown>,
+): Record<string, unknown> {
+  const record = (value ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.entries(record).map(([key, entry]) => [key, fn(entry as Record<string, unknown>)]),
+  );
 }

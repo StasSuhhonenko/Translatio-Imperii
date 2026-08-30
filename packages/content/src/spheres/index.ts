@@ -1,5 +1,8 @@
+import type { SphereDef } from '../schemas/civ';
+import { slavic } from './slavic';
+
 /**
- * Cultural spheres. One file per sphere (slavic.ts, germanic.ts, …), aggregated here.
- * The full Slavic sphere plus one more are authored in M6. Empty in the M0 scaffold.
+ * Cultural spheres. One file per sphere (slavic.ts, germanic.ts, …), aggregated here. M3 ships the
+ * minimal Slavic set; the full Slavic era table plus one more sphere are authored in M6.
  */
-export const spheres = [] as const;
+export const spheres: readonly SphereDef[] = [slavic];

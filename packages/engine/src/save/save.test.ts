@@ -4,7 +4,7 @@ import { createGame } from '../core/newGame';
 import { applyCommand } from '../core/reducer';
 import type { GameState } from '../core/state';
 
-/** A game advanced a couple of turns, with a unit, so it is not the trivial initial state. */
+/** A generated game advanced a couple of turns, so it exercises units, fog of war, and rotation. */
 function sampleState(): GameState {
   const base = createGame({
     seed: 'save-seed',
@@ -12,18 +12,16 @@ function sampleState(): GameState {
       { id: 'p1', civId: 'samo' },
       { id: 'p2', civId: 'rus' },
     ],
+    map: { width: 12, height: 10 },
   });
-  const withUnit: GameState = {
-    ...base,
-    units: { u1: { id: 'u1', ownerId: 'p1', typeId: 'settler', position: { q: 2, r: 3 } } },
-  };
-  const afterP1 = applyCommand(withUnit, { issuerId: 'p1', type: 'END_TURN' }).state;
+  const afterP1 = applyCommand(base, { issuerId: 'p1', type: 'END_TURN' }).state;
   return applyCommand(afterP1, { issuerId: 'p2', type: 'END_TURN' }).state;
 }
 
 describe('save serialization', () => {
   it('stamps the current save version', () => {
     expect(sampleState().saveVersion).toBe(SAVE_VERSION);
+    expect(SAVE_VERSION).toBe(3);
   });
 
   it('round-trips byte-identically (serialize → deserialize → serialize)', () => {
@@ -34,6 +32,13 @@ describe('save serialization', () => {
   it('restores a deeply-equal state', () => {
     const state = sampleState();
     expect(deserialize(serialize(state))).toEqual(state);
+  });
+
+  it('preserves fog-of-war explored tiles across save/load', () => {
+    const state = sampleState();
+    const explored = state.players[0]!.exploredTiles;
+    expect(Object.keys(explored).length).toBeGreaterThan(0);
+    expect(deserialize(serialize(state)).players[0]!.exploredTiles).toEqual(explored);
   });
 
   it('rejects a save with no recognized version', () => {
@@ -50,11 +55,34 @@ describe('save serialization', () => {
       saveVersion: 1,
       seed: 's',
       map: { width: 3, height: 2 },
-      players: [],
+      players: [{ id: 'p1', civId: 'samo' }],
       turn: 1,
     });
     const loaded = deserialize(v1);
-    expect(loaded.saveVersion).toBe(2);
+    expect(loaded.saveVersion).toBe(SAVE_VERSION);
     expect(loaded.map.tiles).toEqual([]);
+  });
+
+  it('migrates a v2 save (pre-M3) — backfilling research, fog, and economy fields', () => {
+    const v2 = JSON.stringify({
+      saveVersion: 2,
+      seed: 's',
+      rngState: { a: 1 },
+      turn: 3,
+      currentEraIndex: 0,
+      eraTurnCounter: 2,
+      map: { width: 3, height: 2, tiles: [] },
+      players: [{ id: 'p1', civId: 'samo' }],
+      activePlayerId: 'p1',
+      cities: {},
+      units: { u1: { id: 'u1', ownerId: 'p1', typeId: 'warrior', position: { q: 0, r: 0 } } },
+    });
+    const loaded = deserialize(v2);
+    expect(loaded.saveVersion).toBe(3);
+    expect(loaded.players[0]!.research).toEqual({ currentTechId: null, progress: 0, completed: [] });
+    expect(loaded.players[0]!.exploredTiles).toEqual({});
+    expect(loaded.players[0]!.cityNameCursors).toEqual({});
+    expect(loaded.units.u1!.movementRemaining).toBe(0);
+    expect(loaded.nextEntityId).toBe(2);
   });
 });
