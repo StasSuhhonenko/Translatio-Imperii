@@ -18,11 +18,28 @@ import type { GameEvent, EraEnded } from '../core/events';
 const FINAL_ERA = eraCount() - 1;
 const eraLength = (index: number): number => eraAt(index)!.lengthInTurns;
 
-/** End `count` consecutive player-turns, always issued by whoever is active. */
+/**
+ * End `count` consecutive player-turns, always issued by whoever is active.
+ *
+ * From M5 an era transition opens a successor choice that blocks `END_TURN`, so the active player's
+ * pending choice is resolved first, always taking the first candidate. These tests are about *when*
+ * eras turn over, not about which successor is picked — the choice itself is covered in
+ * succession/succession.test.ts.
+ */
 function endTurns(start: GameState, count: number): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
   let state = start;
   Array.from({ length: count }).forEach(() => {
+    const pending = state.players.find((p) => p.id === state.activePlayerId)!.pendingChoice;
+    if (pending !== null) {
+      const chosen = applyCommand(state, {
+        issuerId: state.activePlayerId,
+        type: 'CHOOSE_SUCCESSOR',
+        civId: pending.candidates[0]!.civId,
+      });
+      state = chosen.state;
+      events.push(...chosen.events);
+    }
     const result = applyCommand(state, { issuerId: state.activePlayerId, type: 'END_TURN' });
     state = result.state;
     events.push(...result.events);

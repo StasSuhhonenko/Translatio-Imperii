@@ -5,6 +5,7 @@ import { useGameStore } from '../../store/gameStore';
 import Hud from '../../ui/hud/Hud';
 import SelectionPanel from '../../ui/panels/SelectionPanel';
 import ResearchPanel from '../../ui/panels/ResearchPanel';
+import SuccessionModal from '../../ui/succession/SuccessionModal';
 
 // PixiJS is WebGL/DOM-only, so the canvas host is client-only (never server-rendered).
 const MapCanvas = dynamic(() => import('../../ui/map/MapCanvas'), { ssr: false });
@@ -24,6 +25,7 @@ export default function GameView() {
       <Hud />
       <SelectionPanel />
       <ResearchPanel />
+      <SuccessionModal />
     </div>
   );
 }

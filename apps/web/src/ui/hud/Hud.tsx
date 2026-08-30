@@ -24,7 +24,8 @@ export default function Hud() {
   const currentTech = research.currentTechId
     ? contentIndex.techById.get(research.currentTechId)
     : undefined;
-  const myTurn = game.activePlayerId === localPlayerId;
+  // A successor choice blocks END_TURN in the engine (design §6 step 2); the button reflects that.
+  const myTurn = game.activePlayerId === localPlayerId && player.pendingChoice === null;
 
   // Era readout (M4): the era's name, plus how far into it we are while it can still end.
   const era = eraAt(game.currentEraIndex);

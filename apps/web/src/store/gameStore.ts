@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { TechId } from '@historicism/content';
+import { contentIndex } from '@historicism/content';
+import type { CivId, TechId } from '@historicism/content';
 import {
   createGame,
   applyCommand,
@@ -73,6 +74,7 @@ export interface GameStore {
   foundCity: () => void;
   setProduction: (cityId: CityId, item: ProductionItem) => void;
   setResearch: (techId: TechId) => void;
+  chooseSuccessor: (civId: CivId) => void;
   endTurn: () => void;
 }
 
@@ -173,6 +175,20 @@ export const useGameStore = create<GameStore>((set, get) => {
       dispatch({ issuerId: localPlayerId, type: 'SET_RESEARCH', techId });
     },
 
+    /**
+     * Adopt a successor (M5). Deliberately not gated on whose turn it is — resolving your own
+     * `pendingChoice` is per-player state, and the engine accepts it out of turn (invariant 4).
+     */
+    chooseSuccessor: (civId) => {
+      const { localPlayerId } = get();
+      const events = dispatch({ issuerId: localPlayerId, type: 'CHOOSE_SUCCESSOR', civId });
+      const switched = events.find((e) => e.type === 'CivSwitched');
+      if (switched && switched.type === 'CivSwitched') {
+        const civ = contentIndex.civById.get(switched.toCivId);
+        set({ notice: `Your people are now ${civ ? civ.name : switched.toCivId}.` });
+      }
+    },
+
     endTurn: () => {
       const { game, localPlayerId } = get();
       if (game.activePlayerId !== localPlayerId) {
@@ -181,7 +197,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const events = dispatch({ issuerId: localPlayerId, type: 'END_TURN' });
       set({ selectedUnitId: null });
 
-      // M4: narrate the era turning over. M5 replaces this line with the succession modal.
+      // Narrate the era turning over. When it opened a successor choice the modal takes over from here.
       const eraEnded = events.find((e) => e.type === 'EraEnded');
       if (eraEnded && eraEnded.type === 'EraEnded') {
         set({ notice: eraEndNotice(eraEnded.endedEraIndex, eraEnded.newEraIndex) });

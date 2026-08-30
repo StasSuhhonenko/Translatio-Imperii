@@ -21,7 +21,7 @@ function sampleState(): GameState {
 describe('save serialization', () => {
   it('stamps the current save version', () => {
     expect(sampleState().saveVersion).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(3);
+    expect(SAVE_VERSION).toBe(4);
   });
 
   it('round-trips byte-identically (serialize → deserialize → serialize)', () => {
@@ -86,7 +86,7 @@ describe('save serialization', () => {
       units: { u1: { id: 'u1', ownerId: 'p1', typeId: 'warrior', position: { q: 0, r: 0 } } },
     });
     const loaded = deserialize(v2);
-    expect(loaded.saveVersion).toBe(3);
+    expect(loaded.saveVersion).toBe(SAVE_VERSION);
     expect(loaded.players[0]!.research).toEqual({ currentTechId: null, progress: 0, completed: [] });
     expect(loaded.players[0]!.exploredTiles).toEqual({});
     expect(loaded.players[0]!.cityNameCursors).toEqual({});
