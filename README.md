@@ -4,7 +4,6 @@ A browser-based 4X strategy game in the spirit of Civilization, whose defining f
 **historically grounded civ-switching mechanic**: at each era transition the player adopts a
 successor civilization constrained by a cultural-sphere succession graph.
 
-
 ## Layout
 
 npm workspaces monorepo:
@@ -38,4 +37,4 @@ npm run dev -w @historicism/web
 
 ## Status
 
-Under active construction, milestone by milestone (see the plan's §7). Currently: **M3 done**.
+Under active construction, milestone by milestone (see the plan's §7). Currently: **M5 done**.
