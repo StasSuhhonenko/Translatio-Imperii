@@ -13,8 +13,7 @@ export default function LandingPage() {
         Enter the map →
       </Link>
       <footer>
-        Early scaffold (milestone M0). The map, cities, and the civ-switching mechanic arrive in
-        later milestones.
+        Working civ-switching demo implemented. Full succession graphs come in the next release.
       </footer>
     </main>
   );
